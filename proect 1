@@ -1,0 +1,36 @@
+menu = {
+    "Чипсы": 100,
+    "Кириешки": 50,
+    "Пиво без алкогольное": 120
+}
+
+basket = []
+total = 0
+
+print("=== МАГАЗИН ===")
+
+for i, (name, price) in enumerate(menu.items(), 1):
+    print(f"{i}. {name} - {price} руб.")
+
+while True:
+    choice = input("\nВыберите товар (0 - закончить): ")
+
+    if choice == "0":
+        break
+
+    if choice in ["1", "2", "3"]:
+        product = list(menu.keys())[int(choice) - 1]
+        basket.append(product)
+        total += menu[product]
+        print(f"Добавлено: {product}")
+        print(f"Сумма: {total} руб.")
+    else:
+        print("Неверный номер!")
+
+print("\n=== ВАШ ЧЕК ===")
+
+for product in basket:
+    print(product, "-", menu[product], "руб.")
+
+print("Итого:", total, "руб.")
+print("Спасибо за покупку!")
