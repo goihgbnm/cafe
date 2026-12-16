@@ -1,0 +1,189 @@
+
+import json
+import os
+
+MENU_FILE = "menu.json"
+ADMIN_PIN = "1234"
+
+DEFAULT_MENU = {
+    "Пицца": {},
+    "Напитки": {
+        "Безалкогольное пиво": 120
+    },
+    "Закуски": {
+        "Чипсы": 100,
+        "Кириешки": 50
+    }
+}
+
+
+def load_menu():
+    if os.path.exists(MENU_FILE):
+        try:
+            with open(MENU_FILE, "r", encoding="utf-8") as file:
+                return json.load(file)
+        except (json.JSONDecodeError, OSError):
+            pass
+    save_menu(DEFAULT_MENU)
+    return DEFAULT_MENU.copy()
+
+
+def save_menu(menu):
+    with open(MENU_FILE, "w", encoding="utf-8") as file:
+        json.dump(menu, file, ensure_ascii=False, indent=4)
+
+
+def admin_menu(menu):
+    while True:
+        print("\n===== АДМИН-ПАНЕЛЬ =====")
+        print("1. Добавить пиццу")
+        print("2. Добавить напиток")
+        print("3. Показать всё меню")
+        print("0. Выйти")
+
+        choice = input("Выбор: ").strip()
+
+        if choice == "1":
+            category = "Пицца"
+        elif choice == "2":
+            category = "Напитки"
+        elif choice == "3":
+            show_menu(menu)
+            continue
+        elif choice == "0":
+            break
+        else:
+            print("Неверный пункт")
+            continue
+
+        name = input("Название товара: ").strip()
+
+        if not name:
+            print("Название не может быть пустым")
+            continue
+
+        if any(name in products for products in menu.values()):
+            print("Такой товар уже существует")
+            continue
+
+        try:
+            price = float(input("Цена товара: "))
+            if price <= 0:
+                print("Цена должна быть больше нуля")
+                continue
+        except ValueError:
+            print("Введите корректную цену")
+            continue
+
+        menu[category][name] = price
+        save_menu(menu)
+        print(f"{name} добавлен в меню за {price:g} руб.")
+
+
+def show_menu(menu):
+    print("\n===== МЕНЮ =====")
+
+    for category, products in menu.items():
+        print(f"\n{category}:")
+        if not products:
+            print("Пока пусто")
+        for name, price in products.items():
+            print(f"{name} — {price:g} руб.")
+
+
+def client_menu(menu):
+    basket = {}
+
+    while True:
+        show_menu(menu)
+
+        print("\n===== МЕНЮ КЛИЕНТА =====")
+        print("1. Добавить товар")
+        print("2. Посмотреть корзину")
+        print("3. Очистить корзину")
+        print("4. Оформить заказ")
+        print("0. Назад")
+
+        choice = input("Выбор: ").strip()
+
+        products = {
+            name: price
+            for category in menu.values()
+            for name, price in category.items()
+        }
+
+        if choice == "1":
+            name = input("Введите название товара: ").strip()
+
+            if name in products:
+                basket[name] = basket.get(name, 0) + 1
+                print("Товар добавлен")
+            else:
+                print("Такого товара нет")
+
+        elif choice == "2":
+            show_basket(basket, products)
+
+        elif choice == "3":
+            basket.clear()
+            print("Корзина очищена")
+
+        elif choice == "4":
+            if not basket:
+                print("Корзина пуста")
+                continue
+
+            show_basket(basket, products)
+            total = sum(products[name] * quantity
+                        for name, quantity in basket.items())
+
+            print(f"\nИТОГО: {total:g} руб.")
+            print("Заказ оформлен!")
+            basket.clear()
+
+        elif choice == "0":
+            break
+
+        else:
+            print("Неверный пункт")
+
+
+def show_basket(basket, products):
+    print("\n===== КОРЗИНА =====")
+
+    if not basket:
+        print("Корзина пуста")
+        return
+
+    total = 0
+
+    for name, quantity in basket.items():
+        price = products[name] * quantity
+        total += price
+        print(f"{name} x{quantity} — {price:g} руб.")
+
+    print(f"ИТОГО: {total:g} руб.")
+
+
+def main():
+    menu = load_menu()
+
+    while True:
+        print("\n===== ГЛАВНОЕ МЕНЮ =====")
+        print("1. Меню клиента")
+        print("0. Выход")
+
+        choice = input("Введите номер или PIN-код: ").strip()
+
+        if choice == ADMIN_PIN:
+            admin_menu(menu)
+        elif choice == "1":
+            client_menu(menu)
+        elif choice == "0":
+            break
+        else:
+            print("Неверный ввод")
+
+
+if __name__ == "__main__":
+    main()
